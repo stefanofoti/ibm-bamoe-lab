@@ -58,7 +58,7 @@ services:
   app:
     # Published by .github/workflows/publish-signal-reproducer.yml.
     # To use a local build instead: docker build -t ghcr.io/stefanofoti/signal-reproducer:<tag> .
-    image: ghcr.io/stefanofoti/signal-reproducer:${APP_IMAGE_TAG:-1.0.0}
+    image: ghcr.io/stefanofoti/signal-reproducer:${APP_IMAGE_TAG:-1.0.1}
     pull_policy: missing
     container_name: signal_reproducer_app
     environment:

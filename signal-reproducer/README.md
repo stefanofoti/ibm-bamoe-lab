@@ -104,7 +104,7 @@ docker compose up -d             # database, network simulation, application (po
 | `send-signals.sh <parallel> <total> [timeoutSeconds]` | Sends the signals with `ProcessService.signalProcessInstance` and measures each one. A signal with no response within the timeout (default `SIGNAL_TIMEOUT`) is recorded as `TIMEOUT`; the server keeps processing it. |
 | `src/main/resources/signal/reproducer/SignalWaitProcess.bpmn2` | start → catch signal `approval-#{category}` → end |
 
-The application image is pulled from `ghcr.io/stefanofoti/signal-reproducer:${APP_IMAGE_TAG}`. To run your own build instead: `docker build -t ghcr.io/stefanofoti/signal-reproducer:1.0.0 .` before `docker compose up -d`.
+The application image is pulled from `ghcr.io/stefanofoti/signal-reproducer:${APP_IMAGE_TAG}`. To run your own build instead: `docker build -t ghcr.io/stefanofoti/signal-reproducer:1.0.1 .` before `docker compose up -d`.
 
 To change the network limits while the stack is running, edit `.env`, then run `docker compose up -d --force-recreate db-network`.
 
