@@ -56,8 +56,10 @@ services:
         condition: service_healthy
 
   app:
-    build: .
-    image: signal-reproducer:9.4.2
+    # Published by .github/workflows/publish-signal-reproducer.yml.
+    # To use a local build instead: docker build -t ghcr.io/stefanofoti/signal-reproducer:<tag> .
+    image: ghcr.io/stefanofoti/signal-reproducer:${APP_IMAGE_TAG:-1.0.0}
+    pull_policy: missing
     container_name: signal_reproducer_app
     environment:
       SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/bamoe

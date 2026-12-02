@@ -90,19 +90,21 @@ At 100 concurrent signals: 51 `OutOfMemoryError: Java heap space`, 51 `Connectio
 Requires Docker with Compose, plus `bash`, `curl` and `jq`.
 
 ```bash
-docker compose up -d --build     # database, network simulation, application (port 8088)
+docker compose up -d             # database, network simulation, application (port 8088)
 ./init-instances.sh 20000        # 20,000 instances waiting for the signal "approval-A"
 ./send-signals.sh 10 1000        # 1,000 signals, 10 at a time, each to a different instance
 ```
 
 | File | Purpose |
 |---|---|
-| `Dockerfile` | Multi-stage build. BAMOE artifacts come from the `quay.io/bamoe/maven-repository:9.4.2-ibm-0002` image, so no repository needs to be running. |
+| `Dockerfile` | Multi-stage build. BAMOE artifacts come from the `quay.io/bamoe/maven-repository:9.4.2-ibm-0002` image, so no repository needs to be running. The image is published as `ghcr.io/stefanofoti/signal-reproducer` by `.github/workflows/publish-signal-reproducer.yml` (manual run, tag as input). |
 | `docker-compose.yaml` | `db` (PostgreSQL 17), `db-network` (applies `tc netem` to what the database sends), `app` |
-| `.env` | `DB_LATENCY` and `DB_BANDWIDTH` (`0` = no limit), `APP_HEAP`, `HIKARI_POOL_SIZE`, `APP_PORT` |
+| `.env` | `DB_LATENCY` and `DB_BANDWIDTH` (`0` = no limit), `APP_IMAGE_TAG`, `APP_HEAP`, `HIKARI_POOL_SIZE`, `APP_PORT` |
 | `init-instances.sh <count> [payloadBytes]` | Creates instances waiting for `approval-A`. `payloadBytes` (default 2048) sets the payload size. |
 | `send-signals.sh <parallel> <total>` | Sends the signals with `ProcessService.signalProcessInstance` and measures each one |
 | `src/main/resources/signal/reproducer/SignalWaitProcess.bpmn2` | start → catch signal `approval-#{category}` → end |
+
+The application image is pulled from `ghcr.io/stefanofoti/signal-reproducer:${APP_IMAGE_TAG}`. To run your own build instead: `docker build -t ghcr.io/stefanofoti/signal-reproducer:1.0.0 .` before `docker compose up -d`.
 
 To change the network limits while the stack is running, edit `.env`, then run `docker compose up -d --force-recreate db-network`.
 
