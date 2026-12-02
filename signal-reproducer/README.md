@@ -99,9 +99,9 @@ docker compose up -d             # database, network simulation, application (po
 |---|---|
 | `Dockerfile` | Multi-stage build. BAMOE artifacts come from the `quay.io/bamoe/maven-repository:9.4.2-ibm-0002` image, so no repository needs to be running. The image is published as `ghcr.io/stefanofoti/signal-reproducer` by `.github/workflows/publish-signal-reproducer.yml` (manual run, tag as input). |
 | `docker-compose.yaml` | `db` (PostgreSQL 17), `db-network` (applies `tc netem` to what the database sends), `app` |
-| `.env` | `DB_LATENCY` and `DB_BANDWIDTH` (`0` = no limit), `APP_IMAGE_TAG`, `APP_HEAP`, `HIKARI_POOL_SIZE`, `APP_PORT` |
+| `.env` | `DB_LATENCY` and `DB_BANDWIDTH` (`0` = no limit), `APP_IMAGE_TAG`, `APP_HEAP`, `HIKARI_POOL_SIZE`, `APP_PORT`, `SIGNAL_TIMEOUT` (default 45 s) |
 | `init-instances.sh <count> [payloadBytes]` | Creates instances waiting for `approval-A`. `payloadBytes` (default 2048) sets the payload size. |
-| `send-signals.sh <parallel> <total>` | Sends the signals with `ProcessService.signalProcessInstance` and measures each one |
+| `send-signals.sh <parallel> <total> [timeoutSeconds]` | Sends the signals with `ProcessService.signalProcessInstance` and measures each one. A signal with no response within the timeout (default `SIGNAL_TIMEOUT`) is recorded as `TIMEOUT`; the server keeps processing it. |
 | `src/main/resources/signal/reproducer/SignalWaitProcess.bpmn2` | start → catch signal `approval-#{category}` → end |
 
 The application image is pulled from `ghcr.io/stefanofoti/signal-reproducer:${APP_IMAGE_TAG}`. To run your own build instead: `docker build -t ghcr.io/stefanofoti/signal-reproducer:1.0.0 .` before `docker compose up -d`.
@@ -115,7 +115,7 @@ For every signal the application records each database query: rows, bytes read a
 - prints the network limits actually applied, then one line per signal:
   `ok 200 client=20745ms signal=20739ms queries=6 rows=19995 bytes=49927515`
 - writes `runs/<timestamp>/signals.csv` (one row per signal) and `runs/<timestamp>/queries.csv` (one row per database response: rows, bytes, ms, parameters, SQL);
-- ends with a summary: successes and failures, throughput, signal time (min, median, p95, max), and the size of the scans.
+- ends with a summary: successes, timeouts and failures, throughput, signal time (min, median, p95, max), and the size of the scans.
 
 `docker compose logs -f app` shows one line per signal, plus any Hikari warnings and `OutOfMemoryError`.
 

@@ -92,10 +92,13 @@ public class SignalReproducerController {
         Map<String, Object> res = new LinkedHashMap<>();
         res.put("processInstanceId", id);
         String error = null;
+        Map<String, Object> data = Map.of("outcome", "OK");
+        LOG.info("signal START signalProcessInstance(process={} (version {}), id={}, data={}, signalName={})",
+                process.id(), process.version(), id, data, signal);
         long t0 = System.currentTimeMillis();
         QueryMonitor.start();
         try {
-            ((Optional<Object>) processService.signalProcessInstance(process, id, Map.of("outcome", "OK"), signal))
+            ((Optional<Object>) processService.signalProcessInstance(process, id, data, signal))
                     .orElseThrow(() -> new IllegalStateException("Signal could not be sent to process instance " + id));
         } catch (RuntimeException e) {
             error = e.toString();
@@ -110,7 +113,7 @@ public class SignalReproducerController {
         if (error != null) {
             res.put("error", error);
         }
-        LOG.info("signal id={} signalMs={} queries={} totalRows={} totalBytes={}{}", id, res.get("signalMs"),
+        LOG.info("signal END id={} signalMs={} queries={} totalRows={} totalBytes={}{}", id, res.get("signalMs"),
                 res.get("queryCount"), res.get("totalRows"), res.get("totalBytes"),
                 error == null ? "" : " error=" + error);
         return error == null ? ResponseEntity.ok(res) : ResponseEntity.internalServerError().body(res);
