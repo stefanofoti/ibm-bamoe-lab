@@ -1,3 +1,5 @@
 signal-reproducer/target/
 signal-reproducer/runs/
 prv/
+signal-reproducer-fixed/target/
+signal-reproducer-fixed/runs/

@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Minimal process: start -> intermediateCatchEvent on signal "approval-#{category}" -> end.
+     The signal name is dynamic (resolved from the "category" process variable).
+     "filler" is used only to control the size of the persisted payload. -->
+<bpmn2:definitions xmlns:bpmn2="http://www.omg.org/spec/BPMN/20100524/MODEL"
+                   xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                   xmlns:drools="http://www.jboss.org/drools"
+                   xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI"
+                   xmlns:dc="http://www.omg.org/spec/DD/20100524/DC"
+                   xmlns:di="http://www.omg.org/spec/DD/20100524/DI"
+                   id="_defs" exporter="hand" targetNamespace="http://www.omg.org/bpmn20">
+  <bpmn2:itemDefinition id="_StringItem" structureRef="String"/>
+  <bpmn2:itemDefinition id="_ObjectItem" structureRef="java.util.Map"/>
+
+  <bpmn2:signal id="_approvalSignal" name="approval-#{category}"/>
+
+  <bpmn2:process id="SignalWaitProcess" drools:packageName="signal.reproducer" drools:version="1.0"
+                 drools:adHoc="false" name="SignalWaitProcess" isExecutable="true" processType="Public">
+    <bpmn2:property id="category" itemSubjectRef="_StringItem" name="category"/>
+    <bpmn2:property id="filler" itemSubjectRef="_StringItem" name="filler"/>
+    <bpmn2:property id="result" itemSubjectRef="_ObjectItem" name="result"/>
+
+    <bpmn2:startEvent id="_start" name="start">
+      <bpmn2:outgoing>_f1</bpmn2:outgoing>
+    </bpmn2:startEvent>
+    <bpmn2:sequenceFlow id="_f1" sourceRef="_start" targetRef="_wait"/>
+
+    <bpmn2:intermediateCatchEvent id="_wait" name="Wait for approval">
+      <bpmn2:incoming>_f1</bpmn2:incoming>
+      <bpmn2:outgoing>_f2</bpmn2:outgoing>
+      <bpmn2:dataOutput id="_wait_out" name="event" itemSubjectRef="_ObjectItem"/>
+      <bpmn2:dataOutputAssociation>
+        <bpmn2:sourceRef>_wait_out</bpmn2:sourceRef>
+        <bpmn2:targetRef>result</bpmn2:targetRef>
+      </bpmn2:dataOutputAssociation>
+      <bpmn2:outputSet>
+        <bpmn2:dataOutputRefs>_wait_out</bpmn2:dataOutputRefs>
+      </bpmn2:outputSet>
+      <bpmn2:signalEventDefinition signalRef="_approvalSignal"/>
+    </bpmn2:intermediateCatchEvent>
+    <bpmn2:sequenceFlow id="_f2" sourceRef="_wait" targetRef="_end"/>
+
+    <bpmn2:endEvent id="_end" name="end">
+      <bpmn2:incoming>_f2</bpmn2:incoming>
+    </bpmn2:endEvent>
+  </bpmn2:process>
+
+  <bpmndi:BPMNDiagram id="_diagram">
+    <bpmndi:BPMNPlane id="_plane" bpmnElement="SignalWaitProcess">
+      <bpmndi:BPMNShape id="shape__start" bpmnElement="_start">
+        <dc:Bounds x="100" y="100" width="56" height="56"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="shape__wait" bpmnElement="_wait">
+        <dc:Bounds x="250" y="100" width="56" height="56"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="shape__end" bpmnElement="_end">
+        <dc:Bounds x="400" y="100" width="56" height="56"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="edge__f1" bpmnElement="_f1">
+        <di:waypoint x="156" y="128"/>
+        <di:waypoint x="250" y="128"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="edge__f2" bpmnElement="_f2">
+        <di:waypoint x="306" y="128"/>
+        <di:waypoint x="400" y="128"/>
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn2:definitions>

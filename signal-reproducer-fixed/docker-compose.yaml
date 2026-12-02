@@ -1,0 +1,72 @@
+name: signal-reproducer-fixed
+
+services:
+  db:
+    image: postgres:17
+    container_name: signal_reproducer_fixed_db
+    environment:
+      POSTGRES_DB: bamoe
+      POSTGRES_USER: kogito
+      POSTGRES_PASSWORD: kogito
+    command:
+      - postgres
+      - -c
+      - shared_preload_libraries=pg_stat_statements
+      - -c
+      - pg_stat_statements.track=all
+    volumes:
+      - ./db/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "kogito", "-d", "bamoe"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  # Shares the network namespace of "db" and shapes what the database sends to the application
+  # (latency and bandwidth from .env). Recreate it to apply new values.
+  db-network:
+    image: nicolaka/netshoot
+    container_name: signal_reproducer_fixed_db_network
+    network_mode: "service:db"
+    cap_add:
+      - NET_ADMIN
+    environment:
+      DB_LATENCY: ${DB_LATENCY:-0}
+      DB_BANDWIDTH: ${DB_BANDWIDTH:-0}
+    command:
+      - sh
+      - -c
+      - |
+        rm -f /tmp/ready
+        tc qdisc del dev eth0 root 2>/dev/null
+        ARGS=""
+        [ "$$DB_LATENCY" != "0" ] && ARGS="$$ARGS delay $$DB_LATENCY"
+        [ "$$DB_BANDWIDTH" != "0" ] && ARGS="$$ARGS rate $$DB_BANDWIDTH"
+        # large queue: limit throughput without dropping packets
+        [ -n "$$ARGS" ] && tc qdisc add dev eth0 root netem $$ARGS limit 100000
+        tc qdisc show dev eth0
+        touch /tmp/ready
+        exec sleep infinity
+    healthcheck:
+      test: ["CMD", "test", "-f", "/tmp/ready"]
+      interval: 2s
+      retries: 15
+    depends_on:
+      db:
+        condition: service_healthy
+
+  app:
+    build: .
+    pull_policy: missing
+    container_name: signal_reproducer_fixed_app
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/bamoe
+      SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE: ${HIKARI_POOL_SIZE:-200}
+      JAVA_OPTS: -Xmx${APP_HEAP:-2g}
+    ports:
+      - "${APP_PORT:-8088}:8088"
+    depends_on:
+      db:
+        condition: service_healthy
+      db-network:
+        condition: service_healthy
